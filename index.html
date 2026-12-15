@@ -17,6 +17,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#111111',
+            card: '#161616',
+            accent: '#E50914'
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
   <style>
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -91,17 +108,35 @@
             poster="./PORTADAWHATSAPP.jpg"
           ></video>
 
-          <!-- Pantalla de espera si aún no has pegado el enlace/archivo -->
-          <div id="videoPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#181818] to-[#0f0f0f] space-y-3">
-            <div class="w-14 h-14 rounded-full bg-[#E50914]/20 border border-[#E50914]/50 text-[#E50914] flex items-center justify-center">
-              <i class="fa-solid fa-film text-xl"></i>
+          <!-- Portada visible sobre el video para evitar cuadro negro -->
+          <div id="coverOverlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-black">
+            <img
+              id="coverImg"
+              src="./PORTADAWHATSAPP.jpg"
+              alt="Portada Documentación Indulto Presidencial Fuerte Guaicaipuro"
+              class="absolute inset-0 w-full h-full object-cover opacity-55"
+              onerror="this.style.display='none'"
+            >
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/50"></div>
+
+            <div class="relative z-10 flex flex-col items-center space-y-3 max-w-md">
+              <button
+                type="button"
+                id="playCoverBtn"
+                onclick="reproducirEnPagina()"
+                class="w-16 h-16 rounded-full bg-[#E50914] hover:bg-[#f6121d] text-white flex items-center justify-center shadow-2xl transition transform hover:scale-105 cursor-pointer"
+                aria-label="Reproducir video en la página"
+              >
+                <i class="fa-solid fa-play text-xl pl-1"></i>
+              </button>
+
+              <p class="font-display text-2xl sm:text-3xl text-white tracking-wide">
+                INDULTO PRESIDENCIAL · FUERTE GUAICAIPURO
+              </p>
+              <p class="text-xs text-zinc-300 font-light">
+                Si el reproductor interno no carga por privacidad del enlace, usa el botón de YouTube.
+              </p>
             </div>
-            <h2 class="font-display text-2xl sm:text-3xl text-white tracking-wide">
-              VIDEO DOCUMENTAL LISTO PARA VINCULAR
-            </h2>
-            <p class="text-xs sm:text-sm text-zinc-400 max-w-md font-light">
-              Configura la constante <code class="text-zinc-200">VIDEO_URL</code> en el código con tu enlace de YouTube o archivo <code class="text-zinc-200">./indulto.mp4</code>.
-            </p>
           </div>
         </div>
 
@@ -130,4 +165,99 @@
       </div>
 
       <!-- Síntesis breve de 3 puntos bajo el video -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-4
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-4 border-t border-white/10">
+        <div class="border-l border-white/15 pl-4 space-y-1">
+          <span class="text-[10px] uppercase tracking-widest text-zinc-500">01 / Registro</span>
+          <h3 class="text-sm font-semibold text-white">Documentación en Recinto</h3>
+          <p class="text-xs text-zinc-400 font-light leading-relaxed">
+            Cobertura del despliegue operativo y verificación formal durante la jornada.
+          </p>
+        </div>
+
+        <div class="border-l border-white/15 pl-4 space-y-1">
+          <span class="text-[10px] uppercase tracking-widest text-zinc-500">02 / Proceso</span>
+          <h3 class="text-sm font-semibold text-white">Seguimiento de Excarcelaciones</h3>
+          <p class="text-xs text-zinc-400 font-light leading-relaxed">
+            Acompañamiento paso a paso en la ejecución de las boletas de libertad.
+          </p>
+        </div>
+
+        <div class="border-l border-white/15 pl-4 space-y-1">
+          <span class="text-[10px] uppercase tracking-widest text-zinc-500">03 / Cierre</span>
+          <h3 class="text-sm font-semibold text-white">Reencuentro Familiar</h3>
+          <p class="text-xs text-zinc-400 font-light leading-relaxed">
+            Testimonios y salida de los beneficiados junto a sus familiares en Fuerte Guaicaipuro.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-white/10 py-6 px-5 sm:px-8 text-center text-xs text-zinc-500">
+    <p>Documentación y Seguimiento · Indulto Presidencial · Fuerte Guaicaipuro</p>
+  </footer>
+
+  <script>
+    const VIDEO_URL = "https://www.youtube.com/watch?v=ecNuVH50FjU";
+
+    function obtenerFuenteVideo() {
+      const paramVideo = new URLSearchParams(window.location.search).get("video");
+      return (paramVideo || VIDEO_URL || "").trim();
+    }
+
+    function extraerIdYouTube(fuente) {
+      const ytMatch = fuente.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/))([^?&"'>\s]+)/i);
+      if (ytMatch) return ytMatch[1];
+      if (/^[a-zA-Z0-9_-]{11}$/.test(fuente)) return fuente;
+      return null;
+    }
+
+    function reproducirEnPagina() {
+      const fuente = obtenerFuenteVideo();
+      if (!fuente) return;
+
+      const ytEl = document.getElementById("ytPlayer");
+      const mp4El = document.getElementById("mp4Player");
+      const coverEl = document.getElementById("coverOverlay");
+      const ytId = extraerIdYouTube(fuente);
+
+      coverEl.classList.add("hidden");
+
+      if (ytId) {
+        ytEl.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
+        ytEl.classList.remove("hidden");
+        return;
+      }
+
+      mp4El.src = fuente;
+      mp4El.classList.remove("hidden");
+      mp4El.play().catch(() => {});
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const fuente = obtenerFuenteVideo();
+      const watchLink = document.getElementById("directWatchLink");
+      const coverImg = document.getElementById("coverImg");
+      const ytId = extraerIdYouTube(fuente);
+
+      if (fuente) {
+        watchLink.href = fuente;
+      } else {
+        watchLink.classList.add("hidden");
+      }
+
+      if (ytId && (!coverImg.getAttribute("src") || coverImg.getAttribute("src") === "./PORTADAWHATSAPP.jpg")) {
+        const ytThumb = new Image();
+        ytThumb.onload = () => {
+          coverImg.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+          coverImg.classList.remove("opacity-55");
+          coverImg.classList.add("opacity-75");
+        };
+        ytThumb.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+      }
+    });
+  </script>
+
+</body>
+</html>
